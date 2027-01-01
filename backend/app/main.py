@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
-from .api import auth, cases, simulations
+from .api import auth, cases, simulations, fairness
 from .core.config import settings
 from .core.db import Base, SessionLocal, engine
 from .core.security import hash_password
@@ -31,5 +31,5 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="DSS API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                    allow_methods=["*"], allow_headers=["*"])
-for r in (auth.router, cases.router, simulations.router):
+for r in (auth.router, cases.router, simulations.router, fairness.router):
     app.include_router(r, prefix="/api/v1")

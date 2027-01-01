@@ -15,7 +15,7 @@ class CaseDetail(CaseOut):
     evidence: dict; notes: list[NoteOut]
 
 class DecisionIn(BaseModel):
-    decision: Literal["ACCEPT", "REJECT", "ESCALATE"]
+    decision: Literal["STANDARD", "EXTRA_CHECK", "MANUAL_REVIEW"]
     reason: str = Field(min_length=5, max_length=2000)
 
 class RunIn(BaseModel):

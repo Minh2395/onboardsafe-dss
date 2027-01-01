@@ -165,25 +165,53 @@ class _ShellState extends State<Shell> {
   );
 }
 
-class DetailScreen extends StatelessWidget {
+class DetailScreen extends StatefulWidget {
   final int id;
   const DetailScreen({super.key, required this.id});
+  @override
+  State<DetailScreen> createState() => _DetailState();
+}
+
+class _DetailState extends State<DetailScreen> {
+  final reason = TextEditingController();
+  int version = 0;
+  String message = '';
+
+  Future<void> decide(String decision) async {
+    if (reason.text.trim().length < 5) {
+      setState(() => message = 'Reason needs at least 5 characters');
+      return;
+    }
+    try {
+      await postJson('/cases/${widget.id}/decisions', {'decision': decision, 'reason': reason.text.trim()});
+      if (mounted) setState(() { version++; message = 'Sent for approval'; });
+    } catch (e) {
+      if (mounted) setState(() => message = '$e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Case Detail')),
-    body: Loader(
-      path: '/cases/$id',
-      builder: (c) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('${c['title']} (score ${c['score']}, ${c['status']})'),
-          Text('Evidence: ${c['evidence']}'),
-          for (final n in c['notes']) Text('${n['decision']}: ${n['reason']}'),
-        ],
-      ),
-    ),
-  );
+        appBar: AppBar(title: const Text('Application Review')),
+        body: Loader(
+          key: ValueKey(version),
+          path: '/cases/${widget.id}',
+          builder: (c) => ListView(padding: const EdgeInsets.all(16), children: [
+            Text('${c['title']}', style: const TextStyle(fontSize: 22)),
+            Text('Risk score ${c['score']}/100, ${c['status']} (simulated)'),
+            const Divider(),
+            for (final e in ((c['evidence']['score_points'] ?? {}) as Map).entries)
+              ListTile(title: Text('${e.key}'), trailing: Text('+${e.value}')),
+            for (final n in c['notes']) Text('${n['decision']}: ${n['reason']}'),
+            if (c['status'] == 'OPEN') ...[
+              TextField(controller: reason, decoration: const InputDecoration(labelText: 'Reason')),
+              for (final d in ['STANDARD', 'EXTRA_CHECK', 'MANUAL_REVIEW'])
+                OutlinedButton(onPressed: () => decide(d), child: Text(d)),
+            ],
+            Text(message),
+          ]),
+        ),
+      );
 }
 
 class Replay extends StatefulWidget {

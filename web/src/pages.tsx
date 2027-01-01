@@ -158,7 +158,7 @@ export function Cases() {
                 onChange={(e) => setReason(e.target.value)}
               />
               <div className="flex gap-3">
-                {["ACCEPT", "REJECT", "ESCALATE"].map((d) => (
+                {["STANDARD", "EXTRA_CHECK", "MANUAL_REVIEW"].map((d) => (
                   <button
                     key={d}
                     className="border px-2 py-1"

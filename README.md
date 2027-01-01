@@ -1,126 +1,230 @@
-# 📊 Decision Support System (DSS)
+# OnboardSafe DSS
 
-Khung dự án nền cho hệ hỗ trợ ra quyết định: một backend dùng chung cho Web và Mobile.
+OnboardSafe DSS is a full-stack demonstration of a risk decision support system. It provides a FastAPI/PostgreSQL backend, a React web interface, and a Flutter mobile application for reviewing simulated applications.
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![ECharts](https://img.shields.io/badge/ECharts-AA344D?style=for-the-badge&logo=apacheecharts&logoColor=white)
-![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
-![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+> This repository contains demo and simulated data. It is not a production fraud-detection or compliance system.
 
-## 📑 Mục lục
+## Contents
 
-- [Tính năng](#-tính-năng)
-- [Kiến trúc](#-kiến-trúc)
-- [Cài đặt](#-cài-đặt)
-- [API](#-api)
-- [Xử lý lỗi](#-xử-lý-lỗi-thường-gặp)
-- [Làm việc nhóm](#-làm-việc-nhóm)
+- [Overview](#overview)
+- [System Architecture](#system-architecture)
+- [Project Structure](#project-structure)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Environment Configuration](#environment-configuration)
+- [Docker Quick Start](#docker-quick-start)
+- [Local Development](#local-development)
+- [Mobile Development](#mobile-development)
+- [Demo Accounts](#demo-accounts)
+- [API Reference](#api-reference)
+- [Commands](#commands)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
 
-## ✨ Tính năng
+## Overview
 
-| Tính năng                             |  Web   |   Mobile    |
-| ------------------------------------- | :----: | :---------: |
-| 🔐 Đăng nhập JWT                      |   ✅   |     ✅      |
-| 📋 Danh sách và chi tiết case         |   ✅   |     ✅      |
-| 📝 Ra quyết định kèm lý do, phê duyệt |   ✅   |     ⏳      |
-| ▶️ Replay                             | ✅ SSE | 🧪 Mô phỏng |
-| 🧾 Ghi Audit Log (backend)            |   ✅   |             |
+The system uses a shared REST API for the web and mobile clients.
 
-**Phân quyền (RBAC)**
-
-- `analyst`: xem case và ra quyết định.
-- `admin`: như analyst, thêm quyền phê duyệt. Không được tự duyệt quyết định của mình.
-
-**Vòng đời case:** `OPEN` → `PENDING_APPROVAL` → `APPROVED`
-
-## 🏗 Kiến trúc
-
-```mermaid
-flowchart LR
-  W[React Web] -->|REST / SSE| A[FastAPI]
-  M[Flutter App] -->|REST| A
-  A --> D[(PostgreSQL)]
+```text
+React Web ──┐
+            ├── REST / Server-Sent Events ── FastAPI ── PostgreSQL
+Flutter App ─┘
 ```
 
-```
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy, Pydantic Settings, PostgreSQL
+- **Web:** React 18, TypeScript, Vite, React Router, Axios, ECharts
+- **Mobile:** Flutter, Dart, HTTP, Flutter Secure Storage
+- **Containers:** Docker Compose
+
+At startup, the backend creates database tables and, when configured, seeds two demo users and a mock simulation run.
+
+## System Architecture
+
+| Component | Location | Port | Responsibility |
+| --- | --- | --- | --- |
+| PostgreSQL | Docker network or local host | `5432` | Persistent users, cases, decisions, simulations, and audit logs |
+| FastAPI | `backend/` | `8000` | Authentication, authorization, API endpoints, SSE replay |
+| React web client | `web/` | `5173` | Dashboard, case review, replay, thresholds, and fairness |
+| Flutter app | `mobile/` | Platform-defined | Mobile login, dashboard, case review, and replay simulation |
+
+Application endpoints are exposed below `/api/v1`.
+
+## Project Structure
+
+```text
 dss-base/
-├── backend/app/     # API, models, bảo mật
-├── web/src/         # React + Vite
-├── mobile/lib/      # Flutter
-├── docker-compose.yml
-└── .env.example
+├── .env.example              # Environment variable template
+├── docker-compose.yml        # PostgreSQL, backend, and web services
+├── apply_a03.py              # Development utility that writes A03 demo files
+├── LICENSE.md                # MIT license
+├── README.md
+├── backend/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── app/
+│       ├── main.py           # Application startup and demo seeding
+│       ├── models.py         # SQLAlchemy models
+│       ├── schemas.py        # Pydantic request/response schemas
+│       ├── seed_a03.py       # A03 simulated application generator
+│       ├── core/
+│       │   ├── config.py     # Environment settings
+│       │   ├── db.py         # SQLAlchemy engine and database session
+│       │   └── security.py   # Password hashing and JWT/RBAC
+│       └── api/
+│           ├── auth.py
+│           ├── cases.py
+│           ├── fairness.py
+│           └── simulations.py
+├── web/
+│   ├── src/
+│   │   ├── App.tsx
+│   │   ├── Layout.tsx
+│   │   ├── pages.tsx
+│   │   ├── router.tsx
+│   │   ├── api.ts
+│   │   ├── Replay.tsx
+│   │   └── Insights.tsx
+│   ├── package.json
+│   ├── package-lock.json
+│   └── vite.config.ts
+└── mobile/
+    ├── lib/
+    │   ├── main.dart
+    │   ├── api.dart
+    │   └── screens.dart
+    ├── pubspec.yaml
+    ├── android/
+    ├── ios/
+    └── test/
 ```
 
-## 🚀 Cài đặt
+## Features
 
-### 1. Yêu cầu
+- JWT login and bearer-token authorization
+- Two roles:
+  - `analyst` can review cases and submit decisions
+  - `admin` can submit decisions and approve pending decisions
+- Case lifecycle: `OPEN` → `PENDING_APPROVAL` → `APPROVED`
+- Admin users cannot approve their own decisions
+- Decision reasons with 5–2,000 character validation
+- Risk evidence and decision-note display
+- Audit records for decisions, approvals, and run creation
+- Server-sent event replay for simulation runs
+- Threshold what-if controls and age-group fairness metrics
+- Secure credential storage in Flutter
 
-| Công cụ                                       | Docker | Local |
-| --------------------------------------------- | :----: | :---: |
-| Git                                           |   ✅   |  ✅   |
-| Docker Desktop                                |   ✅   |       |
-| Python 3.12 trở lên                           |        |  ✅   |
-| Node.js LTS                                   |        |  ✅   |
-| PostgreSQL                                    |        |  ✅   |
-| Flutter SDK + Android Studio (chỉ cho mobile) |   ✅   |  ✅   |
+## Requirements
 
-### 2. Cấu hình
+### Docker option
+
+- Git
+- Docker Desktop or Docker Engine with Docker Compose
+
+### Local backend and web option
+
+- Git
+- Python 3.12 or later
+- PostgreSQL 16 or compatible
+- Node.js 22 or later
+
+### Mobile option
+
+- Flutter SDK
+- Dart SDK provided by Flutter
+- Android Studio or an emulator, or Xcode for iOS on macOS
+
+## Environment Configuration
+
+Create the local environment file:
 
 ```powershell
-git clone <URL_REPO>
-cd <TEN_REPO>
-cp .env.example .env
+Copy-Item .env.example .env
 ```
 
-Sửa file `.env`:
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `POSTGRES_PASSWORD` | Docker Compose and PostgreSQL | PostgreSQL database password |
+| `DATABASE_URL` | Local backend | SQLAlchemy connection URL |
+| `JWT_SECRET` | Backend | Signs and verifies JWT access tokens |
+| `SEED_PASSWORD` | Backend startup | Shared password for demo users |
 
-| Biến                | Ý nghĩa                              |
-| ------------------- | ------------------------------------ |
-| `POSTGRES_PASSWORD` | Mật khẩu database Docker (chữ và số) |
-| `DATABASE_URL`      | Kết nối database local               |
-| `JWT_SECRET`        | Chuỗi ngẫu nhiên, ít nhất 32 ký tự   |
-| `SEED_PASSWORD`     | Mật khẩu của 2 tài khoản demo        |
+For Docker, the backend receives a database URL derived from `POSTGRES_PASSWORD`. For local development, set `DATABASE_URL` to your PostgreSQL instance.
 
-> ⚠️ Không commit file `.env`.
+Example local connection:
 
-### 3A. 🐳 Chạy bằng Docker
+```text
+postgresql+psycopg://dss:change-me@localhost:5432/dss
+```
+
+Generate a random secret with PowerShell:
+
+```powershell
+[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+```
+
+Do not commit `.env`. The web client supports `VITE_API_URL`; without it, it uses `http://localhost:8000/api/v1`.
+
+## Docker Quick Start
+
+From the repository root:
+
+```powershell
+docker compose up --build
+```
+
+Or run detached:
 
 ```powershell
 docker compose up -d --build
+```
+
+Open:
+
+| Service | Address |
+| --- | --- |
+| Web | http://localhost:5173 |
+| API | http://localhost:8000 |
+| Swagger UI | http://localhost:8000/docs |
+| ReDoc | http://localhost:8000/redoc |
+
+Other Compose commands:
+
+```powershell
 docker compose logs -f
 docker compose stop
+docker compose start
+docker compose down
+docker compose down -v
 ```
 
-### 3B. 💻 Chạy local
+`docker compose down -v` deletes the PostgreSQL volume and all database data.
 
-Tạo database một lần trong pgAdmin, chạy **từng lệnh**:
+## Local Development
+
+### Create PostgreSQL database
+
+Execute as a PostgreSQL administrator:
 
 ```sql
-CREATE USER dss WITH PASSWORD 'your_password';
-```
-
-```sql
+CREATE USER dss WITH PASSWORD 'change-me';
 CREATE DATABASE dss OWNER dss;
 ```
 
-Backend:
+### Start the backend
 
 ```powershell
 cd backend
 python -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m uvicorn app.main:app --reload --host 0.0.0.0
+.venv\Scripts\python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Web (terminal thứ hai):
+The backend creates its tables at startup through SQLAlchemy. Alembic migrations are not currently included.
+
+### Start the web client
+
+In another terminal:
 
 ```powershell
 cd web
@@ -128,72 +232,158 @@ npm install
 npm run dev
 ```
 
-### 4. 📱 Mobile
+The web client normally becomes available at http://localhost:5173.
+
+### Seed A03 demo cases
+
+With the backend and database running:
+
+```powershell
+cd backend
+.venv\Scripts\python -m app.seed_a03
+```
+
+Inside Docker:
+
+```powershell
+docker compose exec backend python -m app.seed_a03
+```
+
+The seeder creates or advances an `A03-DEMO` run and adds 60 simulated application cases.
+
+## Mobile Development
+
+Install dependencies:
 
 ```powershell
 cd mobile
 flutter pub get
+```
+
+Run on an emulator or connected device:
+
+```powershell
 flutter run
 ```
 
-Điện thoại thật (cùng Wi-Fi với máy tính):
+The default API URL is `http://10.0.2.2:8000/api/v1`, which is intended for the Android emulator.
+
+For a physical device, use the computer's LAN IP:
 
 ```powershell
-flutter run --dart-define=API_URL=http://<IP_MAY_TINH>:8000/api/v1
+flutter run --dart-define=API_URL=http://<computer-ip>:8000/api/v1
 ```
 
-### 5. Truy cập
+The device must be able to reach the computer, and the computer firewall must allow inbound access to port `8000`.
 
-| Dịch vụ  | Địa chỉ                    |
-| -------- | -------------------------- |
-| Web      | http://localhost:5173      |
-| API docs | http://localhost:8000/docs |
-
-Tài khoản demo: `admin@example.com`, `analyst@example.com` (mật khẩu là `SEED_PASSWORD`).
-
-## 🔌 API
-
-Tiền tố: `/api/v1`
-
-| Method    | Đường dẫn                  | Chức năng               |
-| --------- | -------------------------- | ----------------------- |
-| POST      | `/auth/login`              | Đăng nhập               |
-| GET       | `/auth/me`                 | Thông tin người dùng    |
-| GET       | `/cases`                   | Danh sách case          |
-| GET       | `/cases/{id}`              | Chi tiết case           |
-| POST      | `/cases/{id}/decisions`    | Ra quyết định           |
-| POST      | `/cases/{id}/approve`      | Phê duyệt (admin)       |
-| GET, POST | `/simulations`             | Xem, tạo phiên mô phỏng |
-| GET       | `/simulations/{id}/stream` | Replay (SSE)            |
-
-## 🛠 Xử lý lỗi thường gặp
-
-| Lỗi                                            | Cách xử lý                                                                                |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Web chạy ở cổng 5174, không đăng nhập được     | Tắt bản web đang chiếm cổng 5173: `docker compose stop web`                               |
-| `Could not parse SQLAlchemy URL`               | Kiểm tra định dạng `DATABASE_URL`                                                         |
-| Đổi `SEED_PASSWORD` nhưng vẫn dùng mật khẩu cũ | Tài khoản chỉ tạo lần đầu. Xóa dữ liệu rồi chạy lại (`docker compose down -v` với Docker) |
-| Mobile không kết nối được                      | Máy ảo Android dùng `10.0.2.2`, điện thoại thật dùng IP máy tính                          |
-
-> ⚠️ `docker compose down -v` xóa toàn bộ dữ liệu database Docker.
-
-## 🤝 Làm việc nhóm
+Common mobile commands:
 
 ```powershell
-git switch main
-git pull
-git switch -c feature/ten-chuc-nang
-git add .
-git commit -m "feat: mo ta ngan"
-git push -u origin feature/ten-chuc-nang
+flutter analyze
+flutter test
+flutter build apk
+flutter build appbundle
 ```
 
-Sau đó mở Pull Request để thành viên khác xem trước khi gộp vào `main`.
+The mobile replay screen currently uses a local mock timer. The web replay screen consumes the backend SSE endpoint.
 
-## 🗺 Việc cần làm tiếp
+## Demo Accounts
 
-- [ ] Alembic migration
-- [ ] Unit test
-- [ ] Refresh token và giới hạn số lần đăng nhập
-- [ ] Màn hình Audit Log
-- [ ] Form ra quyết định và replay thật trên mobile
+Users are seeded only when `SEED_PASSWORD` is set and the database contains no existing users.
+
+| Email | Role | Password |
+| --- | --- | --- |
+| `admin@example.com` | `admin` | `SEED_PASSWORD` |
+| `analyst@example.com` | `analyst` | `SEED_PASSWORD` |
+
+Changing `SEED_PASSWORD` after users exist does not change their stored passwords. Reset the database or update the records to change demo credentials.
+
+## API Reference
+
+Base URL:
+
+```text
+/api/v1
+```
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/auth/login` | Public | Exchange `username` and `password` form fields for a JWT |
+| `GET` | `/auth/me` | Authenticated | Return the current user |
+| `GET` | `/cases` | Authenticated | List cases; supports `?status=OPEN` and `?limit=50` |
+| `GET` | `/cases/{case_id}` | Authenticated | Return case details and notes |
+| `POST` | `/cases/{case_id}/decisions` | Analyst or admin | Submit `STANDARD`, `EXTRA_CHECK`, or `MANUAL_REVIEW` |
+| `POST` | `/cases/{case_id}/approve` | Admin | Approve a pending decision |
+| `GET` | `/simulations` | Authenticated | List simulation runs |
+| `POST` | `/simulations` | Authenticated | Create a simulation run |
+| `GET` | `/simulations/{run_id}/stream` | Authenticated | Stream mock replay events with SSE |
+| `GET` | `/fairness?threshold=70` | Authenticated | Return simulated fairness metrics |
+
+Example login:
+
+```powershell
+curl.exe -X POST "http://localhost:8000/api/v1/auth/login" `
+  -H "Content-Type: application/x-www-form-urlencoded" `
+  --data-urlencode "username=admin@example.com" `
+  --data-urlencode "password=<SEED_PASSWORD>"
+```
+
+## Commands
+
+### Backend
+
+```powershell
+cd backend
+.venv\Scripts\python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+.venv\Scripts\python -m app.seed_a03
+```
+
+### Web
+
+```powershell
+cd web
+npm run dev
+npm run build
+```
+
+The build command runs `tsc --noEmit` and creates a Vite production bundle.
+
+### Mobile
+
+```powershell
+cd mobile
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+flutter build apk
+```
+
+### Docker
+
+```powershell
+docker compose up --build
+docker compose logs -f
+docker compose down
+docker compose down -v
+```
+
+There is currently no automated backend test suite or web test suite in the repository.
+
+## Troubleshooting
+
+| Problem | Check |
+| --- | --- |
+| Web cannot connect to API | Confirm FastAPI is running and `VITE_API_URL` points to `/api/v1` |
+| SQLAlchemy rejects `DATABASE_URL` | Use `postgresql+psycopg://` and verify host, port, credentials, and database name |
+| Demo login fails | Confirm `SEED_PASSWORD` and reset users if it was changed after seeding |
+| Android emulator cannot connect | Use `10.0.2.2` instead of `localhost` |
+| Physical phone cannot connect | Use the computer LAN IP and allow port `8000` through the firewall |
+| Docker data is stale | Run `docker compose down -v`, then start and seed again |
+| Port `5173` is occupied | Stop the existing Vite process or start Vite with a new port |
+
+For a production deployment, replace demo seeding and mock replay/fairness data, add database migrations, use HTTPS and secret management, and add rate limiting, refresh tokens, test coverage, and audit retention.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE.md](LICENSE.md).
