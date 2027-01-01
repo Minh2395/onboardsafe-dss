@@ -3,3 +3,21 @@ node_modules/
 __pycache__/
 .venv/
 dist/
+.vscode/
+
+# Flutter and Dart generated files.
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+**/android/local.properties
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Flutter/ephemeral/
+
+# Local editor and operating-system files.
+.DS_Store
+.idea/
